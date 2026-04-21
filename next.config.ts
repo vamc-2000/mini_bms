@@ -1,7 +1,13 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-  /* config options here */
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    domains: [
+      "tse1.mm.bing.net",
+      "tse2.mm.bing.net",
+      "upload.wikimedia.org",
+      "m.media-amazon.com"
+    ],
+  },
 };
 
-export default nextConfig;
+module.exports = nextConfig;
