@@ -1,5 +1,6 @@
 import { connectDB } from "@/lib/db";
 import { Booking } from "@/models/booking";
+import { SeatLock } from "@/models/seatLock";
 
 export async function GET(req: Request) {
   try {
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
        return Response.json({ success: false, message: "Missing Query Parameters" }, { status: 400 });
     }
 
-    // 🔥 Find all successful bookings for this specific slot
+    // 🔥 Find all successful bookings
     const bookings = await Booking.find({
       movieId,
       theatreName,
@@ -23,10 +24,25 @@ export async function GET(req: Request) {
       showDate
     });
 
-    // Flatten all seats from all bookings into a single array
-    const bookedSeats = bookings.flatMap(b => b.seats);
+    // 🔒 Find all active seat locks
+    const locks = await SeatLock.find({
+      movieId,
+      theatreName,
+      showTime,
+      showDate,
+      expiresAt: { $gt: new Date() }
+    });
 
-    return Response.json({ success: true, bookedSeats });
+    // Flatten all seats from both collections
+    const bookedSeats = [
+        ...bookings.flatMap(b => b.seats),
+        ...locks.flatMap(l => l.seats)
+    ];
+
+    // Deduplicate
+    const uniqueBookedSeats = [...new Set(bookedSeats)];
+
+    return Response.json({ success: true, bookedSeats: uniqueBookedSeats });
   } catch (error: any) {
     return Response.json({ success: false, message: error.message }, { status: 500 });
   }

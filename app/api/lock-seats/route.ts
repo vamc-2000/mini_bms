@@ -6,18 +6,19 @@ export async function POST(req: Request) {
     await connectDB();
 
     const body = await req.json();
-    const { movieId, seats, theatreName, showTime, userId } = body;
+    const { movieId, seats, theatreName, showTime, showDate, userId } = body;
 
-    // remove expired locks
+    // remove expired locks (manual cleanup fallback)
     await SeatLock.deleteMany({
       expiresAt: { $lt: new Date() },
     });
 
-    // check if seats already locked
+    // check if seats already locked for this SPECIFIC show
     const existing = await SeatLock.find({
       movieId,
       theatreName,
       showTime,
+      showDate,
       seats: { $in: seats },
     });
 
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       seats,
       theatreName,
       showTime,
+      showDate, // ✅ ADDED
       userId,
       expiresAt,
     });

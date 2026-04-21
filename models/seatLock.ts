@@ -1,12 +1,13 @@
- import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const seatLockSchema = new mongoose.Schema({
   movieId: String,
   theatreName: String,
   showTime: String,
+  showDate: String,
   seats: [String],
   userId: String,
-  expiresAt: Date,
+  expiresAt: { type: Date, default: Date.now, index: { expires: 300 } },
 });
 
 seatLockSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

@@ -19,6 +19,13 @@ export default function LoginPage() {
       return;
     }
 
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@#$]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      alert("⚠️ INVALID PASSWORD\n\nPlease check requirements:\n- Minimum 8 characters\n- Includes A-Z, a-z, 0-9 and Special Character (@, #, $)");
+      setError("Invalid password format ❌");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");

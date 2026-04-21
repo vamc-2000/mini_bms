@@ -31,6 +31,15 @@ export async function POST(req: Request) {
       return Response.json({ success: false, message: "Missing email or password" }, { status: 400 });
     }
 
+    // 🔥 Strict Password Validation
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@#$]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return Response.json({
+        success: false,
+        message: "Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character (@, #, $)."
+      }, { status: 400 });
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return Response.json({ success: false, message: "User already exists" }, { status: 400 });

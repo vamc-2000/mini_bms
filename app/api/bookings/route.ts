@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       movieId,
       theatreName,
       showTime,
-      showDate,
+      showDate, // ✅ ADDED
       seats: { $in: seats },
     });
 

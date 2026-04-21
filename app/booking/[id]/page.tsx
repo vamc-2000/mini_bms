@@ -40,8 +40,15 @@ export default function BookingPage() {
       }
     });
 
+    socket.on("seatLockedUpdate", (data: any) => {
+      if (data.movieId === id && data.theatre === selectedTheatre && data.time === selectedTime && data.date === selectedDate) {
+        setBookedSeats((prev) => [...new Set([...prev, ...data.seats])]);
+      }
+    });
+
     return () => {
       socket.off("seatBookedUpdate");
+      socket.off("seatLockedUpdate");
     };
   }, [id, selectedTheatre, selectedTime, selectedDate]);
 
@@ -104,6 +111,59 @@ export default function BookingPage() {
 
   const calculateTotal = () => {
     return selectedSeats.reduce((acc, seat) => acc + getSeatInfo(seat).price, 0);
+  };
+
+  const handleSecureBooking = async () => {
+    if (selectedSeats.length === 0) return;
+    
+    setLoading(true);
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    
+    try {
+      // 1. Attempt to LOCK seats in DB
+      const res = await fetch("/api/lock-seats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          movieId: id,
+          theatreName: selectedTheatre,
+          showTime: selectedTime,
+          showDate: selectedDate,
+          seats: selectedSeats,
+          userId: user.email,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.message || "Could not lock seats ❌ They might have just been taken.");
+        // Refresh seats
+        window.location.reload();
+        return;
+      }
+
+      // 2. Broadcast Lock via Socket
+      const socket = getSocket();
+      if (socket) {
+        socket.emit("seatLocked", {
+          movieId: id,
+          theatre: selectedTheatre,
+          time: selectedTime,
+          date: selectedDate,
+          seats: selectedSeats,
+        });
+      }
+
+      // 3. Redirect to Payment
+      const total = calculateTotal();
+      router.push(`/payment?movieId=${id}&movieTitle=${encodeURIComponent(movie.title)}&movieImage=${encodeURIComponent(movie.image)}&theatre=${selectedTheatre}&date=${selectedDate}&time=${selectedTime}&seats=${selectedSeats.join(",")}&total=${total}`);
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong ❌");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const toggleSeat = (seat: string) => {
@@ -297,13 +357,11 @@ export default function BookingPage() {
                    <p className="text-4xl font-black tracking-tighter">₹{calculateTotal()}</p>
                  </div>
                  <button
-                   onClick={() => {
-                     const total = calculateTotal();
-                     router.push(`/payment?movieId=${id}&movieTitle=${encodeURIComponent(movie.title)}&movieImage=${encodeURIComponent(movie.image)}&theatre=${selectedTheatre}&date=${selectedDate}&time=${selectedTime}&seats=${selectedSeats.join(",")}&total=${total}`);
-                   }}
-                   className="bg-red-600 px-14 py-6 rounded-[2.5rem] font-black text-xl hover:bg-red-500 transition-all shadow-2xl shadow-red-600/20 active:scale-95 group flex items-center gap-4"
+                   onClick={handleSecureBooking}
+                   disabled={loading}
+                   className="bg-red-600 px-14 py-6 rounded-[2.5rem] font-black text-xl hover:bg-red-500 transition-all shadow-2xl shadow-red-600/20 active:scale-95 group flex items-center gap-4 disabled:bg-gray-700"
                  >
-                   SECURE BOOKING <span className="group-hover:translate-x-2 transition-transform">→</span>
+                   {loading ? "CHECKING SLOTS..." : "SECURE BOOKING"} <span className="group-hover:translate-x-2 transition-transform">→</span>
                  </button>
              </div>
           </div>

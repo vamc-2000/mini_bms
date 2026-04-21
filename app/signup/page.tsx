@@ -19,6 +19,13 @@ export default function SignupPage() {
       return;
     }
 
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@#$]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      alert("⚠️ INVALID PASSWORD\n\nMust include:\n- Minimum 8 characters\n- One Capital Letter (A-Z)\n- One Small Letter (a-z)\n- One Number (0-9)\n- One Special Character (@, #, $)");
+      setError("Password doesn't meet security requirements ❌");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
